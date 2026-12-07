@@ -150,7 +150,7 @@ scripts/content.ts          # Content packs: check | import | export (npm run co
 content-packs/              # Private packs with the club's real photos (git- and docker-ignored)
 e2e/fixtures/               # uploads/ for the /media test, content-pack/ for the CI import smoke test
 .github/workflows/ci.yml
-Dockerfile, .dockerignore, docker-compose.yml, .env.example, tsconfig.json (references .nuxt/*)
+Dockerfile, .dockerignore, docker-compose.yml, docker-compose.dev.yml, .env.example, tsconfig.json (references .nuxt/*)
 ```
 
 ## Data model
@@ -313,7 +313,7 @@ flow gets Playwright coverage. A change is not done until `npm run test:coverage
 
 ```bash
 npm install                                   # also runs prisma generate + nuxt prepare
-docker compose up -d db                       # Postgres 17 on 127.0.0.1:5433 (5432 is often taken)
+npm run db:up                                 # Postgres 17 on 127.0.0.1:5433 (5432 is often taken)
 export DATABASE_URL=postgresql://klubbstugan:klubbstugan@localhost:5433/klubbstugan
 npx prisma migrate dev                        # apply migrations (and create new ones)
 npx prisma db seed                            # demo data
@@ -340,13 +340,16 @@ Three-stage Dockerfile in finishline's shape:
 3. `runner`: Node 24 slim. Copies `.output/`, runs as a non-root user with a `HEALTHCHECK` on
    `/api/health`.
 
-`docker-compose.yml` (project name `klubbstugan`):
+`docker-compose.yml` (project name `klubbstugan`) publishes exactly one port, `web` on
+`127.0.0.1:3020`: the deploy server refuses compose files with more ports or ports not bound to
+127.0.0.1. Development ports live in `docker-compose.dev.yml` (Postgres, Mailpit), used by
+`npm run db:up` and `scripts/e2e-local.sh`.
 
-- `db`: Postgres 17, volume `db-data`, port `127.0.0.1:${DB_PORT:-5433}`.
+- `db`: Postgres 17, volume `db-data`. Port `127.0.0.1:${DB_PORT:-5433}` only via the dev file.
 - `migrate`: one-off `npx prisma migrate deploy`. `web` waits for it to finish.
-- `web`: the app on `${WEB_PORT:-3000}`. Database through `NUXT_DATABASE_URL`, theme switch and
+- `web`: the app on `127.0.0.1:3020` (container port 3000). Database through `NUXT_DATABASE_URL`, theme switch and
   default from `NUXT_PUBLIC_THEME_SWITCH` / `NUXT_DEFAULT_THEME`. Volume `uploads`.
-- `mailpit`: development and e2e only (`profiles: [dev]`).
+- `mailpit`: in `docker-compose.dev.yml`, development and e2e only (`profiles: [dev]`).
 - To come with notifications: `scheduler`, a small curl loop (startskottet's publisher pattern)
   calling `/api/cron/digests`, `/api/cron/unpin` and `/api/cron/reminders`, authorised with
   `CRON_SECRET`.

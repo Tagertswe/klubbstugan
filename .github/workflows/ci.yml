@@ -70,27 +70,27 @@ jobs:
       - name: Wait for the app
         run: |
           for i in $(seq 1 60); do
-            curl -fsS http://localhost:3000/api/health && exit 0
+            curl -fsS http://localhost:3020/api/health && exit 0
             sleep 2
           done
           exit 1
       - name: Smoke test
         run: |
-          curl -fsS http://localhost:3000/ | grep -q 'data-theme='
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/flodet)" = 302
-          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/teamblekingelf/kalender)" = 301
+          curl -fsS http://localhost:3020/ | grep -q 'data-theme='
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3020/flodet)" = 302
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3020/teamblekingelf/kalender)" = 301
       - name: Content pack import (as on a fresh deploy)
         run: |
           (cd e2e/fixtures/content-pack && zip -qr "$RUNNER_TEMP/pack.zip" .)
           docker compose run --rm -v "$RUNNER_TEMP/pack.zip:/tmp/pack.zip:ro" migrate npm run -s content -- import /tmp/pack.zip
-          curl -fsS http://localhost:3000/nyheter/importerad-nyhet | grep -q 'Importerad nyhet'
+          curl -fsS http://localhost:3020/nyheter/importerad-nyhet | grep -q 'Importerad nyhet'
           # Site settings are cached for up to a minute (server/utils/settings.ts).
           for i in $(seq 1 40); do
-            hero="$(curl -fsS http://localhost:3000/api/home | grep -oE '/media/[a-z0-9-]+-hero\.png' || true)"
+            hero="$(curl -fsS http://localhost:3020/api/home | grep -oE '/media/[a-z0-9-]+-hero\.png' || true)"
             [ -n "$hero" ] && break
             sleep 2
           done
-          curl -fsS -o /dev/null -w '%{content_type}' "http://localhost:3000$hero" | grep -q image/png
+          curl -fsS -o /dev/null -w '%{content_type}' "http://localhost:3020$hero" | grep -q image/png
       - name: Logs on failure
         if: failure()
         run: docker compose logs

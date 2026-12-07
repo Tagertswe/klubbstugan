@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Runs the Playwright suite locally against a throwaway database, as finishline
-# does. Needs only `docker compose up -d db`. CI provisions its own database
+# does. Needs only `npm run db:up` (started here if not running). CI provisions its own database
 # (.github/workflows/ci.yml, job `e2e`). Never touches the dev database.
 #
 # Extra arguments go to Playwright:
@@ -9,6 +9,9 @@
 #   npm run test:e2e:local -- --project=phone
 set -euo pipefail
 cd "$(dirname "$0")/.."
+
+# Include the dev file so Postgres is published on 127.0.0.1:${DB_PORT}.
+export COMPOSE_FILE="docker-compose.yml:docker-compose.dev.yml"
 
 DB_PORT="${DB_PORT:-5433}"
 export DATABASE_URL="postgresql://klubbstugan:${DB_PASSWORD:-klubbstugan}@localhost:${DB_PORT}/klubbstugan_e2e"
