@@ -23,7 +23,7 @@ Needs Node 24 and Docker.
 
 ```bash
 npm install                     # also generates the Prisma client
-docker compose up -d db         # Postgres on 127.0.0.1:5433
+npm run db:up                   # Postgres on 127.0.0.1:5433 (docker-compose.dev.yml)
 export DATABASE_URL=postgresql://klubbstugan:klubbstugan@localhost:5433/klubbstugan
 npx prisma migrate dev          # apply migrations
 npx prisma db seed              # placeholder demo content
@@ -57,8 +57,12 @@ npm run content -- export pack.zip    # write the current content as a pack
 
 ## Deploy
 
+On the demo server, `docker-compose.yml` publishes only
+`web`, on `127.0.0.1:3020` (the server accepts exactly one port, bound to 127.0.0.1);
+development ports are in `docker-compose.dev.yml`.
+
 ```bash
-docker compose up -d --build
+docker compose up -d --build    # http://localhost:3020
 docker compose run --rm -v "$PWD/pack.zip:/tmp/pack.zip:ro" migrate \
   npm run -s content -- import /tmp/pack.zip
 ```

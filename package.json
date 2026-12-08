@@ -16,7 +16,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:local": "bash scripts/e2e-local.sh",
-    "db:up": "docker compose up -d db",
+    "db:up": "docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "content": "tsx scripts/content.ts"

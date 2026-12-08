@@ -1,0 +1,16 @@
+# Development additions, layered on docker-compose.yml. Not used on the server,
+# which accepts only the one `web` port that docker-compose.yml publishes.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d db
+#     (or `npm run db:up`): Postgres on 127.0.0.1:5433
+#   ... --profile dev up -d: also Mailpit (UI on 127.0.0.1:8025, SMTP on 1025)
+services:
+  db:
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    profiles: [dev]
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"

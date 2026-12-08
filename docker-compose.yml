@@ -1,9 +1,11 @@
 name: klubbstugan
 
-# Local and demo stack. Postgres is bound to 127.0.0.1 only.
-#   docker compose up -d db              # database for `npm run dev`
-#   docker compose --profile dev up -d   # also Mailpit
-#   docker compose up -d --build         # the whole app, as on the demo server
+# The whole app, as on the demo server:
+#   docker compose up -d --build         # http://localhost:3020
+# The deploy server accepts exactly one published port, bound to 127.0.0.1, so
+# this file publishes only `web`. Development ports (Postgres on 5433, Mailpit)
+# are in docker-compose.dev.yml:
+#   npm run db:up                        # database for `npm run dev`
 services:
   db:
     image: postgres:17-alpine
@@ -12,8 +14,6 @@ services:
       POSTGRES_USER: klubbstugan
       POSTGRES_PASSWORD: ${DB_PASSWORD:-klubbstugan}
       POSTGRES_DB: klubbstugan
-    ports:
-      - "127.0.0.1:${DB_PORT:-5433}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -46,12 +46,13 @@ services:
     restart: unless-stopped
     environment:
       NUXT_DATABASE_URL: postgresql://klubbstugan:${DB_PASSWORD:-klubbstugan}@db:5432/klubbstugan
-      NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL:-http://localhost:3000}
+      NUXT_PUBLIC_SITE_URL: ${NUXT_PUBLIC_SITE_URL:-http://localhost:3020}
       NUXT_PUBLIC_THEME_SWITCH: ${NUXT_PUBLIC_THEME_SWITCH:-true}
       NUXT_DEFAULT_THEME: ${NUXT_DEFAULT_THEME:-klassisk}
       NUXT_UPLOADS_DIR: /app/uploads
     ports:
-      - "${WEB_PORT:-3000}:3000"
+      # 127.0.0.1:<host port>:<app port>
+      - "127.0.0.1:3020:3000"
     volumes:
       - uploads:/app/uploads
     depends_on:
@@ -59,13 +60,6 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-
-  mailpit:
-    image: axllent/mailpit:v1.27
-    profiles: [dev]
-    ports:
-      - "127.0.0.1:8025:8025"
-      - "127.0.0.1:1025:1025"
 
 volumes:
   db-data:
